@@ -68,6 +68,14 @@ header.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srg
 .tools { display: flex; gap: 4px; }
 .icon-btn { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); transition: background .15s, color .15s; }
 .icon-btn:hover { background: var(--chip); color: var(--ink); }
+.add-btn { width: 42px; height: 42px; border-radius: 50%; display: none; place-items: center; background: var(--pink); color: #fff; margin-inline-end: 4px;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--pink) 40%, transparent); transition: transform .15s, filter .15s; }
+.add-btn:hover { filter: brightness(1.06); transform: scale(1.06); }
+.admin .add-btn { display: grid; }
+.add-btn svg.i { stroke-width: 2.2; }
+.ghost { margin-top: 10px; width: 100%; height: 48px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font-weight: 500;
+  display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s; }
+.ghost:hover { background: var(--chip); }
 
 /* ---------- intro ---------- */
 .intro { padding: 18px 0 6px; display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -201,6 +209,9 @@ footer .logo { font-size: 18px; justify-content: center; margin-bottom: 6px; }
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2-2.3 3.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6Z"/><path d="M14 3.5v4h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M8.5 4h7l5.5 9.5-3.5 6h-11L3 13.5Z"/><path d="M8.5 4l5.5 9.5H21M3 13.5h11l-3.5 6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
 </svg>
 
@@ -213,6 +224,7 @@ footer .logo { font-size: 18px; justify-content: center; margin-bottom: 6px; }
       <div class="wave" aria-hidden="true" id="topWave"></div>
     </a>
     <div class="tools">
+      <button class="add-btn" id="addBtn" aria-label="הוספת ספר"><svg class="i"><use href="#i-plus"/></svg></button>
       <button class="icon-btn" id="viewBtn" aria-label="תצוגת רשימה"><svg class="i"><use href="#i-list"/></svg></button>
       <button class="icon-btn" id="themeBtn" aria-label="מצב כהה"><svg class="i"><use href="#i-moon"/></svg></button>
     </div>
@@ -530,6 +542,26 @@ $("#shelf").onclick = e => {
 };
 $("#howBtn").onclick = () => openSheet(`<h3 id="sheetTitle">איך מורידים ספר לסיפור קולי?</h3>${STEPS}
   <p class="note">עובד בטלפון אנדרואיד שמותקנת בו אפליקציית סיפור קולי. ספרי EPUB ו-PDF נפתחים לקריאה ולהקראה, וקובצי MP3 ו-M4B כספרי שמע.</p>`);
+
+/* ---------- add a book (only on Rina's devices: open the site once with ?rina, ?guest turns it off) ---------- */
+const qs = new URLSearchParams(location.search);
+if (qs.has("rina")) store.set("sk-admin", "1");
+if (qs.has("guest")) store.set("sk-admin", "");
+if (qs.has("rina") || qs.has("guest")) history.replaceState(null, "", location.pathname);
+if (store.get("sk-admin") === "1") root.classList.add("admin");
+$("#addBtn").onclick = () => {
+  const folder = LIVE ? `https://drive.google.com/drive/folders/${encodeURIComponent(CFG.folderId)}` : "";
+  openSheet(`<h3 id="sheetTitle">הוספת ספר לספרייה</h3>
+    ${LIVE ? `<a class="dl" data-focus href="${folder}" target="_blank" rel="noopener"><svg class="i"><use href="#i-drive"/></svg>פתיחת תיקיית הספרים ב-Drive</a>`
+           : `<div class="demo" style="margin-top:16px"><svg class="i"><use href="#i-info"/></svg><span>הכפתור יעבוד אחרי שמחברים את תיקיית ה-Drive המשני (מזהה תיקייה ומפתח). עד אז מוצגים ספרי דוגמה.</span></div>`}
+    <ol class="steps">
+      <li><span>בתיקייה לוחצים <b>+ חדש ← העלאת קובץ</b>, ובוחרים את הספר מהטלפון או מהמחשב.</span></li>
+      <li><span>שם הקובץ: <b>שם הספר - שם הסופר</b>. בספרי EPUB הכריכה נשלפת לבד.</span></li>
+      <li><span>חוזרים לכאן ולוחצים <b>רענון</b>. הספר מופיע ראשון ב"נוספו לאחרונה".</span></li>
+    </ol>
+    <button class="ghost" onclick="location.reload()"><svg class="i"><use href="#i-refresh"/></svg>רענון הספרייה</button>
+    <p class="note">הכפתור הזה מופיע רק אצלך. הנסיינים רואים את הספרייה בלי אפשרות להוסיף.</p>`);
+};
 
 /* ---------- start ---------- */
 function skeleton() {

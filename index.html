@@ -113,7 +113,7 @@ main { padding: 22px 0 80px; }
   transition: transform .22s cubic-bezier(.2,.7,.3,1), box-shadow .22s; background: var(--chip); }
 .book:hover .cover, .book:focus-visible .cover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(0,0,0,.1), 0 14px 30px rgba(0,0,0,.16); }
 .book:focus-visible { outline: none; }
-.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.10), rgba(255,255,255,.08) 3%, transparent 6%); pointer-events: none; }
 .badge { position: absolute; top: 6px; inset-inline-start: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.94); color: #3A3A3A; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); z-index: 1; }
 .badge svg.i { width: 15px; height: 15px; stroke-width: 1.8; }
@@ -356,10 +356,10 @@ async function listFolder(id) {
   return out;
 }
 function parseName(name) {
-  // "שם הספר - שם הסופר" (also accepts –, —)
+  // "שם הסופר - שם הספר" (also accepts –, —)
   const n = base(name).replace(/_/g, " ").trim();
   const m = n.split(/\s+[-–—]\s+/);
-  return m.length >= 2 ? { title: m[0].trim(), author: m.slice(1).join(" - ").trim() } : { title: n, author: "" };
+  return m.length >= 2 ? { author: m[0].trim(), title: m.slice(1).join(" - ").trim() } : { title: n, author: "" };
 }
 async function loadDrive() {
   const top = await listFolder(CFG.folderId);
@@ -446,8 +446,8 @@ async function enrich(b) {
   if (b.demo || b.enriched || b.ext !== "epub") return; b.enriched = true;
   const info = await epubInfo(b).catch(() => null); if (!info) return;
   let changed = false;
-  if (info.title && !/ - /.test(base(b.file))) { b.title = info.title; changed = true; }
-  if (info.author && !b.author) { b.author = info.author; changed = true; }
+  if (info.title && info.title !== b.title) { b.title = info.title; changed = true; }
+  if (info.author && info.author !== b.author) { b.author = info.author; changed = true; }
   if (info.cover && !b.cover) { b.coverUrl = URL.createObjectURL(info.cover); changed = true; }
   if (changed) document.querySelectorAll(`[data-id="${CSS.escape(b.id)}"]`).forEach(el => { el.outerHTML = bookHtml(b, 0); });
 }
@@ -556,7 +556,7 @@ $("#addBtn").onclick = () => {
            : `<div class="demo" style="margin-top:16px"><svg class="i"><use href="#i-info"/></svg><span>הכפתור יעבוד אחרי שמחברים את תיקיית ה-Drive המשני (מזהה תיקייה ומפתח). עד אז מוצגים ספרי דוגמה.</span></div>`}
     <ol class="steps">
       <li><span>בתיקייה לוחצים <b>+ חדש ← העלאת קובץ</b>, ובוחרים את הספר מהטלפון או מהמחשב.</span></li>
-      <li><span>שם הקובץ: <b>שם הספר - שם הסופר</b>. בספרי EPUB הכריכה נשלפת לבד.</span></li>
+      <li><span>שם הקובץ: <b>שם הסופר - שם הספר</b>. בספרי EPUB הכריכה נשלפת לבד.</span></li>
       <li><span>חוזרים לכאן ולוחצים <b>רענון</b>. הספר מופיע ראשון ב"נוספו לאחרונה".</span></li>
     </ol>
     <button class="ghost" onclick="location.reload()"><svg class="i"><use href="#i-refresh"/></svg>רענון הספרייה</button>
